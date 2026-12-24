@@ -75,11 +75,11 @@ function photoBon(photos){const d=photos.map(dither);if(S.frame)return bon([text
 const c=canvas(384,d.reduce((a,p)=>a+p.height+16,110)),x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,384,c.height);let y=0;for(const p of d){x.drawImage(p,0,y);y+=p.height+16}return c}
 
 /* Drucker (ESC/POS über Bluetooth) */
-const SERVICES=[0x18f0,0xff00,0xffe0,"49535343-fe7d-4ae5-8fa9-9fafd205e455","e7810a71-73ae-499d-8c15-faa9aef0c3f2"];
-async function connect(){try{const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SERVICES});
+const SERVICES=[...["18f0","ff00","ffe0"].map(u=>`0000${u}-0000-1000-8000-00805f9b34fb`),"49535343-fe7d-4ae5-8fa9-9fafd205e455","e7810a71-73ae-499d-8c15-faa9aef0c3f2"];
+async function connect(){if(!navigator.bluetooth)return status("Dieser Browser kann kein Bluetooth. Bitte in Bluefy öffnen.");status("Suche Drucker …");try{const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SERVICES});
 const gatt=await dev.gatt.connect();ch=null;
 for(const s of await gatt.getPrimaryServices()){for(const c of await s.getCharacteristics())if(!ch&&(c.properties.write||c.properties.writeWithoutResponse))ch=c}
-dev.addEventListener("gattserverdisconnected",()=>{ch=null;status("Drucker getrennt")});status(ch?"Drucker verbunden":"Kein Druckkanal gefunden")}catch(e){status("Verbinden klappt nicht. Bitte in Bluefy öffnen und Drucker einschalten.")}}
+dev.addEventListener("gattserverdisconnected",()=>{ch=null;status("Drucker getrennt")});status(ch?"Drucker verbunden":"Kein Druckkanal gefunden")}catch(e){status("Fehler: "+(e?.message||e))}}
 async function send(bytes){for(let i=0;i<bytes.length;i+=120){const part=bytes.slice(i,i+120);if(ch.properties.writeWithoutResponse)await ch.writeValueWithoutResponse(part);else await ch.writeValue(part);await sleep(15)}}
 async function print(c){const x=c.getContext("2d");status("Druckt …");await send(new Uint8Array([27,64]));
 for(let top=0;top<c.height;top+=128){const h=Math.min(128,c.height-top),p=x.getImageData(0,top,384,h).data,out=new Uint8Array(8+48*h);
